@@ -9,7 +9,7 @@ module.exports = {
   extraResources: [{ from: '.native-runtime/local', to: 'local', filter: ['**/*'] }],
   asar: true,
   win: { icon: 'build/icon.ico', target: [{ target: 'nsis', arch: ['x64'] }] },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, deleteAppDataOnUninstall: false, installerIcon: 'build/icon.ico', uninstallerIcon: 'build/icon.ico' },
+  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, shortcutName: 'Dojo Manager', uninstallDisplayName: 'Dojo Manager', deleteAppDataOnUninstall: false, installerIcon: 'build/icon.ico', uninstallerIcon: 'build/icon.ico' },
   artifactName: 'Dojo-Manager-Setup-${version}-${arch}.${ext}',
   publish: [{ provider: 'generic', url: feed }],
 };

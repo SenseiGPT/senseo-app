@@ -5,6 +5,7 @@ import { localAthletes, type LocalMemberTransport } from '../api/localAthletes';
 import type { BackupControls } from './LocalBackups';
 import { LocalUpdates, type LocalUpdateControls } from './LocalUpdates';
 import { LocalPasswordForm, type PasswordControls } from './LocalSecurity';
+import { AppVersion } from './AppVersion';
 
 interface Profile { username: string; password: string }
 interface Club { workspaceName: string; displayName: string; username: string; recoveryKeyPending?: boolean }
@@ -89,7 +90,10 @@ export function LocalDojo({ local }: { local: LocalDojoControl }) {
   const title = club?.workspaceName ?? (recovering ? 'Възстанови достъпа' : initialized ? 'Вход в клуба' : creating ? 'Нов клуб' : 'Първо пускане');
   return (
     <main className="onboarding-page local-dojo">
-      <header className="onboarding-brand"><span className="brand-mark" aria-hidden="true">道</span><strong>Dojo</strong><span>Тестов локален режим</span></header>
+      <div className="onboarding-identity">
+        <AppVersion controls={local} />
+        <header className="onboarding-brand"><span className="brand-mark" aria-hidden="true">道</span><strong>Dojo</strong><span>Тестов локален режим</span></header>
+      </div>
       <section className="onboarding-panel local-dojo-panel" aria-labelledby="local-title" aria-busy={busy}>
         <h1 id="local-title">{title}</h1>
         {initialized === undefined && (error ? <button className="primary-button" type="button" disabled={busy} aria-disabled={busy} onClick={() => void perform(load)}>Опитай отново</button> : <div className="system-skeleton" aria-hidden="true" />)}

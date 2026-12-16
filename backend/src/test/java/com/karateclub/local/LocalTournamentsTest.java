@@ -11,6 +11,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LocalTournamentsTest {
     @TempDir Path directory;
+    @Test void adultAndDivisionCategoriesCanBeCreatedAndUpdated() throws Exception {
+        var json = new ObjectMapper();
+        var runtime = new LocalRuntime(directory.resolve("categories"));
+        runtime.onboard("Dojo", "Sensei", "sensei", "a long owner password");
+        var member = (ObjectNode) runtime.memberProfile("save", json.createObjectNode().put("firstName", "Adult").put("lastName", "Member").put("dateOfBirth", "1990-01-01"));
+        var tournament = (LocalTournaments.Tournament) runtime.tournaments("create", json.createObjectNode().put("name", "Category Cup").put("tournamentDate", LocalDate.now().plusDays(1).toString()));
+        var entry = (ObjectNode) runtime.tournaments("add-entry", json.createObjectNode().put("id", tournament.id().toString()).put("athleteId", member.path("id").asText()).put("ageCategory", "MEN").put("weightCategory", "OVER90"));
+        assertEquals("MEN", entry.path("ageCategory").asText());
+        for (String category : List.of("WOMEN", "VETERAN", "SECOND_DIVISION")) {
+            entry = (ObjectNode) runtime.tournaments("update-entry", json.createObjectNode().put("id", tournament.id().toString()).put("entryId", entry.path("id").asText()).put("revision", entry.path("revision").asInt()).put("ageCategory", category));
+            assertEquals(category, entry.path("ageCategory").asText());
+            assertEquals("OVER90", entry.path("weightCategory").asText());
+        }
+        for (String category : List.of("U20", "U25", "U30", "U35", "U40", "U45", "U50", "U55", "U60", "U65", "U70", "U75", "U80", "U85", "U90", "OVER90")) {
+            entry = (ObjectNode) runtime.tournaments("update-entry", json.createObjectNode().put("id", tournament.id().toString()).put("entryId", entry.path("id").asText()).put("revision", entry.path("revision").asInt()).put("weightCategory", category));
+            assertEquals(category, entry.path("weightCategory").asText());
+        }
+        var invalid = json.createObjectNode().put("id", tournament.id().toString()).put("entryId", entry.path("id").asText()).put("revision", entry.path("revision").asInt()).put("ageCategory", "UNKNOWN");
+        assertThrows(IllegalArgumentException.class, () -> runtime.tournaments("update-entry", invalid));
+    }
+
     @Test void entriesAndPartialResultsSurviveRecoveryWithRevisionChecks() throws Exception {
         var json = new ObjectMapper();
         var runtime = new LocalRuntime(directory.resolve("source"));

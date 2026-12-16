@@ -2,7 +2,7 @@
 
 The preview installer is generated at:
 
-`desktop/release/standalone-preview/Dojo-Manager-Setup-0.0.1-x64.exe`
+`desktop/release/standalone-preview/Dojo-Manager-Setup-0.0.3-x64.exe`
 
 It includes Electron, the standalone backend and a Windows x64 Java 17 runtime.
 The trainer does not need Docker, Keycloak, PostgreSQL, MinIO, Java or a JDK

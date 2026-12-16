@@ -1,4 +1,5 @@
 import { WidgetActions } from './components/WidgetActions';
+import { AppVersion } from './components/AppVersion';
 import { Select } from './components/Select';
 import { CampsPage } from './components/camps/CampsPage';
 import { EventTransport } from './components/events/EventTransport';
@@ -19,7 +20,7 @@ import {
   getMonthKey,
 } from './lib/format';
 import { getErrorMessage } from './lib/errors';
-import { documentTypeLabel, tournamentTypeLabel } from './lib/labels';
+import { ageCategoryLabel, documentTypeLabel, tournamentTypeLabel, weightCategoryLabel } from './lib/labels';
 import { Modal } from './components/Modal';
 import { BeltBadge } from './components/BeltBadge';
 import { PAGE_SIZE, pageItems, Pagination } from './components/Pagination';
@@ -87,9 +88,9 @@ type GuardianForm = Omit<GuardianRequest, 'relation'> & {
   revision?: number;
 };
 
-const AGE_CATEGORIES: AgeCategory[] = ['U8', 'U10', 'U12', 'U14', 'U16', 'U18', 'U21', 'SENIOR', 'MASTER', 'VETERAN'];
+const AGE_CATEGORIES: AgeCategory[] = ['U8', 'U10', 'U12', 'U14', 'U16', 'U18', 'MEN', 'WOMEN', 'VETERAN', 'SECOND_DIVISION'];
 const WEIGHT_CATEGORIES: WeightCategory[] = [
-  'U48', 'U53', 'U58', 'U60', 'U63', 'U65', 'U70', 'U70W', 'U75', 'U80', 'U85', 'U90', 'OVER70W', 'OVER90', 'OPEN',
+  'U20', 'U25', 'U30', 'U35', 'U40', 'U45', 'U50', 'U55', 'U60', 'U65', 'U70', 'U75', 'U80', 'U85', 'U90', 'OVER90',
 ];
 
 const PLACEMENT_OPTIONS = [
@@ -118,11 +119,8 @@ function createEmptyAthleteForm(): AthleteRegistrationRequest {
     phone: '',
     email: '',
     address: '',
-    weightKg: undefined,
     beltRank: 'WHITE',
     clubJoinDate: '',
-    emergencyContactName: '',
-    emergencyContactPhone: '',
     generalNotes: '',
     guardians: [],
   };
@@ -223,6 +221,7 @@ export function App({ local }: { local: LocalAppSession }) {
   return (
     <div className={cn('shell', sidebarHidden && 'sidebar-hidden')}>
       <aside id="main-sidebar" className="sidebar" aria-label="Странично меню">
+        <AppVersion controls={local.updateControls} />
         <div className={cn('sidebar-brand', preferences.workspaceName.length > 7 && 'is-long')}>
           <div className="brand-mark" aria-hidden="true">{preferences.workspacePhotoDataUrl ? <img src={preferences.workspacePhotoDataUrl} alt="" /> : '道'}</div>
           <h1 className="sidebar-title" title={preferences.workspaceName}>{preferences.workspaceName}<span>Управление на клуба</span></h1>
@@ -517,11 +516,8 @@ function AthletesView({
             </Select>
             {form.beltRank && <div className="belt-selection-preview"><BeltBadge rank={form.beltRank} /></div>}
           </div>
-          <div className="field"><label className="field-label" htmlFor="field-7">Тегло (кг)</label><input id="field-7" className="input" type="number" min="0" step="0.1" value={form.weightKg ?? ''} onChange={(event) => setForm({ ...form, weightKg: event.target.value ? Number(event.target.value) : undefined })} /></div>
           <div className="field"><label className="field-label" htmlFor="field-8">Дата на постъпване</label><input id="field-8" className="input" type="date" value={form.clubJoinDate ?? ''} onChange={(event) => setForm({ ...form, clubJoinDate: event.target.value })} /></div>
           <div className="field span-2"><label className="field-label" htmlFor="field-9">Адрес</label><input id="field-9" className="input" value={form.address ?? ''} onChange={(event) => setForm({ ...form, address: event.target.value })} /></div>
-          <div className="field"><label className="field-label" htmlFor="field-10">Лице за спешен контакт</label><input id="field-10" className="input" value={form.emergencyContactName ?? ''} onChange={(event) => setForm({ ...form, emergencyContactName: event.target.value })} /></div>
-          <div className="field"><label className="field-label" htmlFor="field-11">Телефон за спешен контакт</label><input id="field-11" className="input" value={form.emergencyContactPhone ?? ''} onChange={(event) => setForm({ ...form, emergencyContactPhone: event.target.value })} /></div>
           <div className="field span-2"><label className="field-label" htmlFor="field-12">Бележки</label><textarea id="field-12" className="input textarea" value={form.generalNotes ?? ''} onChange={(event) => setForm({ ...form, generalNotes: event.target.value })} /></div>
           <div className="span-2 member-guardian-form">
             <div className="section-heading"><div><h4>Родители и настойници</h4><p className="muted">{isMinorRegistration ? 'Добавете поне един настойник за непълнолетен член.' : 'Добавете лице за контакт, ако е нужно.'}</p></div><button type="button" className="secondary-button small" onClick={() => setForm({ ...form, guardians: [...(form.guardians ?? []), { fullName: '', phone: '', email: '', primaryContact: !(form.guardians?.length) }] })}>Добави настойник +</button></div>
@@ -754,7 +750,7 @@ function AthletesView({
                     <button key={entry.id} type="button" className="list-row list-row-button" onClick={() => onOpenTournament(entry.tournamentId)}>
                       <div>
                         <strong>{entry.tournamentName}</strong>
-                        <p className="muted">{formatDate(entry.tournamentDate)} · {entry.ageCategory || "Без възрастова категория"} • {entry.weightCategory || "Без теглова категория"}</p>
+                        <p className="muted">{formatDate(entry.tournamentDate)} · {(entry.ageCategory && (ageCategoryLabel[entry.ageCategory] ?? entry.ageCategory)) || "Без възрастова категория"} • {(entry.weightCategory && (weightCategoryLabel[entry.weightCategory] ?? entry.weightCategory)) || "Без теглова категория"}</p>
                       </div>
                       <span className="soft-badge">{entry.placement ? formatPlacement(entry.placement) : (entry.attended ? "Участвал" : "Планиран")}</span>
                     </button>
@@ -1217,14 +1213,14 @@ function TournamentsView({
                     <label className="field-label" htmlFor="field-25">Възрастова категория</label>
                     <Select id="field-25" className="input" value={entryForm.ageCategory ?? ''} onChange={(event) => setEntryForm({ ...entryForm, ageCategory: (event.target.value || undefined) as AgeCategory | undefined })}>
                       <option value="">Няма</option>
-                      {AGE_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                      {AGE_CATEGORIES.map((value) => <option key={value} value={value}>{ageCategoryLabel[value]}</option>)}
                     </Select>
                   </div>
                   <div className="field">
                     <label className="field-label" htmlFor="field-26">Теглова категория</label>
                     <Select id="field-26" className="input" value={entryForm.weightCategory ?? ''} onChange={(event) => setEntryForm({ ...entryForm, weightCategory: (event.target.value || undefined) as WeightCategory | undefined })}>
                       <option value="">Няма</option>
-                      {WEIGHT_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                      {WEIGHT_CATEGORIES.map((value) => <option key={value} value={value}>{weightCategoryLabel[value]}</option>)}
                     </Select>
                   </div>
                   {addEntryMutation.error ? <div className="error-banner span-2">{getErrorMessage(addEntryMutation.error)}</div> : null}
@@ -1246,7 +1242,7 @@ function TournamentsView({
                         <button type="button" className="text-button-inline entry-athlete-name" onClick={() => onOpenAthlete(entry.athleteId)}>
                           <strong>{entry.athleteFullName}</strong>
                         </button>
-                        <p className="muted">{entry.ageCategory || "Без възрастова категория"} · {entry.weightCategory || "Без теглова категория"}</p>
+                        <p className="muted">{(entry.ageCategory && (ageCategoryLabel[entry.ageCategory] ?? entry.ageCategory)) || "Без възрастова категория"} · {(entry.weightCategory && (weightCategoryLabel[entry.weightCategory] ?? entry.weightCategory)) || "Без теглова категория"}</p>
                       </div>
                       <div className="entry-row-meta">
                         {competitionIsOver ? (
@@ -1290,7 +1286,7 @@ function TournamentsView({
                       <div>
                         <p className="eyebrow">Участник</p>
                         <h3>{editingEntry.athleteFullName}</h3>
-                        <p className="muted">{editingEntry.ageCategory || "Без възрастова категория"} · {editingEntry.weightCategory || "Без теглова категория"}</p>
+                        <p className="muted">{(editingEntry.ageCategory && (ageCategoryLabel[editingEntry.ageCategory] ?? editingEntry.ageCategory)) || "Без възрастова категория"} · {(editingEntry.weightCategory && (weightCategoryLabel[editingEntry.weightCategory] ?? editingEntry.weightCategory)) || "Без теглова категория"}</p>
                       </div>
                       <button type="button" className="secondary-button small" onClick={() => onOpenAthlete(editingEntry.athleteId)}>
                         Отвори профила
@@ -1351,7 +1347,8 @@ function TournamentsView({
                             onChange={(event) => setEntryDraft((current) => ({ ...current, ageCategory: event.target.value as AgeCategory | '' }))}
                           >
                             <option value="">Не е зададена</option>
-                            {AGE_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                            {entryDraft.ageCategory && !AGE_CATEGORIES.includes(entryDraft.ageCategory) && <option value={entryDraft.ageCategory}>{ageCategoryLabel[entryDraft.ageCategory] ?? entryDraft.ageCategory}</option>}
+                            {AGE_CATEGORIES.map((value) => <option key={value} value={value}>{ageCategoryLabel[value]}</option>)}
                           </Select>
                         </div>
                         <div className="field">
@@ -1363,7 +1360,8 @@ function TournamentsView({
                             onChange={(event) => setEntryDraft((current) => ({ ...current, weightCategory: event.target.value as WeightCategory | '' }))}
                           >
                             <option value="">Не е зададена</option>
-                            {WEIGHT_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                            {entryDraft.weightCategory && !WEIGHT_CATEGORIES.includes(entryDraft.weightCategory) && <option value={entryDraft.weightCategory}>{weightCategoryLabel[entryDraft.weightCategory] ?? entryDraft.weightCategory}</option>}
+                            {WEIGHT_CATEGORIES.map((value) => <option key={value} value={value}>{weightCategoryLabel[value]}</option>)}
                           </Select>
                         </div>
                       </div>

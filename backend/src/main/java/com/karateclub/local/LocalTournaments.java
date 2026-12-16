@@ -140,8 +140,8 @@ final class LocalTournaments {
         for (String field : List.of("weightCategory", "ageCategory", "placement", "notesBefore", "notesDuring", "notesAfter")) {
             if (input.has(field)) {
                 String value = text(input, field, field.startsWith("notes") ? 12000 : 100);
-                if (field.equals("ageCategory") && !value.isEmpty() && !List.of("U8","U10","U12","U14","U16","U18","U21","SENIOR","MASTER","VETERAN").contains(value)) throw new IllegalArgumentException("Invalid age category");
-                if (field.equals("weightCategory") && !value.isEmpty() && !List.of("U60","U65","U70","U75","U80","U85","U90","OVER90","U48","U53","U58","U63","U70W","OVER70W","OPEN").contains(value)) throw new IllegalArgumentException("Invalid weight category");
+                if (field.equals("ageCategory") && !value.isEmpty() && !List.of("U8","U10","U12","U14","U16","U18","MEN","WOMEN","VETERAN","SECOND_DIVISION","U21","SENIOR","MASTER").contains(value)) throw new IllegalArgumentException("Invalid age category");
+                if (field.equals("weightCategory") && !value.isEmpty() && !List.of("U20","U25","U30","U35","U40","U45","U50","U55","U60","U65","U70","U75","U80","U85","U90","OVER90","U48","U53","U58","U63","U70W","OVER70W","OPEN").contains(value)) throw new IllegalArgumentException("Invalid weight category");
                 target.put(field, value);
             }
         }

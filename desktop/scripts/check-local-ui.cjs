@@ -16,6 +16,7 @@ const restoreScenario = process.argv.includes('--restore-test');
 const resumeSetupScenario = process.argv.includes('--resume-setup-test');
 const passwordScenario = process.argv.includes('--password-test');
 const updateScenario = process.argv.includes('--update-ui-test');
+const versionScenario = process.argv.includes('--version-test');
 let updateState = { phase: 'idle', currentVersion: '2.0.0', message: 'Не е проверявано за обновяване.' };
 if (updateScenario) {
   // Test-only IPC responses: never download or launch an installer during a UI check.
@@ -149,6 +150,19 @@ app.on('browser-window-created', (_, window) => {
       await fs.writeFile(photo, nativeImage.createFromBitmap(Buffer.alloc(16, 255), { width: 2, height: 2 }).toPNG());
       await fs.writeFile(documentSource, documentBytes);
       await waitFor("[...document.querySelectorAll('button')].some(b => b.textContent === 'Създай клуб')");
+      await waitFor("!!document.querySelector('.app-version')");
+      if (versionScenario) {
+        assert.equal(await evaluate("document.querySelector('.app-version').textContent"),'v'+require('../package.json').version);
+        for(const width of [375,768,1280,1536]) {
+          window.setContentSize(width,900); await new Promise(resolve=>setTimeout(resolve,100));
+          assert.ok(await evaluate("(()=>{const r=document.querySelector('.app-version').getBoundingClientRect(),logo=document.querySelector('.brand-mark').getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.bottom<=logo.top && Math.abs(r.left-logo.left)<1 && document.documentElement.scrollWidth<=innerWidth})()"),'Version label must sit above the logo at '+width);
+          if([375,1280].includes(width)) {
+            const screenshot=await window.webContents.capturePage(undefined,{stayHidden:true});const destination=path.join(root,'version-'+width+'.png');
+            await fs.writeFile(destination,screenshot.toPNG());console.log('PREVIEW '+destination);
+          }
+        }
+        console.log('PASS first-run version label uses the running app version and remains visible at four widths.');app.quit();return;
+      }
       assert.equal(await evaluate('window.desktopApp === undefined'), true);
       const credentials = { 'local-user': 'sensei', 'local-password': 'test-local-password-123' };
       if (resumeSetupScenario) {
@@ -448,7 +462,7 @@ app.on('browser-window-created', (_, window) => {
       await waitFor("!!document.querySelector('#planning-age-category-options:popover-open')");
       await evaluate("document.querySelector('#planning-age-category-options [data-value=U18]').click()");
       await submit({});
-      await waitFor("!document.querySelector('dialog[open]') && document.querySelector('.entry-row')?.textContent.includes('U18')");
+      await waitFor("!document.querySelector('dialog[open]') && document.querySelector('.entry-row')?.textContent.includes('до 18 год.')");
       await click('Снимки');
       await waitFor("document.body.textContent.includes('Все още няма снимки от турнира')");
       await click('Добави снимки +');

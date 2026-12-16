@@ -15,7 +15,7 @@ function registerLocalSystem({ app, ipcMain, BrowserWindow, dialog, assertSender
   const assertReady = event => { assertSender(event); if (maintenance) throw new Error('Изчакай текущата операция с данните.'); };
   const updates = localUpdates({ getUpdater: () => require('electron-updater').autoUpdater, backend, packaged: app.isPackaged,
     onInstallFailure: () => { setImmediate(() => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.reload(); }); },
-    feedUrl: require('../package.json').localUpdateFeedUrl, version: app.getVersion(), backupDirectory: path.join(app.getPath('userData'), 'before-updates') });
+    feedUrl: require('../package.json').localUpdateFeedUrl, version: app.isPackaged ? app.getVersion() : require('../package.json').version, backupDirectory: path.join(app.getPath('userData'), 'before-updates') });
   const updateTimer = setInterval(() => { void updates.check(); }, 6 * 60 * 60 * 1000);
   const initialCheck = setTimeout(() => { void updates.check(); }, 10000);
   updateTimer.unref(); initialCheck.unref();

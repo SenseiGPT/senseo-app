@@ -10,9 +10,10 @@ export type DocumentType =
   | 'PHOTO' | 'WAIVER' | 'MEDICAL_CERTIFICATE' | 'ID_COPY'
   | 'FEDERATION_LICENSE' | 'GENERATED_REPORT' | 'OTHER';
 
-export type AgeCategory = 'U8' | 'U10' | 'U12' | 'U14' | 'U16' | 'U18' | 'U21' | 'SENIOR' | 'MASTER' | 'VETERAN';
+export type AgeCategory = 'U8' | 'U10' | 'U12' | 'U14' | 'U16' | 'U18' | 'MEN' | 'WOMEN' | 'VETERAN' | 'SECOND_DIVISION' | 'U21' | 'SENIOR' | 'MASTER';
 
 export type WeightCategory =
+  | 'U20' | 'U25' | 'U30' | 'U35' | 'U40' | 'U45' | 'U50' | 'U55'
   | 'U60' | 'U65' | 'U70' | 'U75' | 'U80' | 'U85' | 'U90' | 'OVER90'
   | 'U48' | 'U53' | 'U58' | 'U63' | 'U70W' | 'OVER70W' | 'OPEN';
 
