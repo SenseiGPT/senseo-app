@@ -46,6 +46,12 @@ restore and transfer checks in [the installer guide](deployment/LOCAL-INSTALLER.
 The current version is a test preview; trainer acceptance and production upgrade
 verification remain required. See the guide for remaining migration work.
 
+To prepare a new release, double-click `release.bat` in the project root. It runs
+the checks, increases the patch version, builds the installer and verifies the
+packaged app. Use `release.bat current` to rebuild without increasing the version.
+This is a developer tool; the trainer installs Dojo and receives update notices
+inside the app. Publishing the generated release assets is a separate step.
+
 ## What goes to GitHub
 
 Commit the source tree described above, both dependency manifests and lockfile,

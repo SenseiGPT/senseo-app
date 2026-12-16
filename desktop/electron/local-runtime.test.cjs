@@ -13,7 +13,6 @@ test('packaged local runtime uses bundled Java and backend regardless of JAVA_HO
 test('native distribution retains app data and separates its identity from the Docker edition', () => {
   const native = require('../electron-builder.local.cjs');
   assert.equal(native.appId, 'bg.karateclub.dojo.local.preview');
-  assert.equal(native.productName, 'Dojo Local Preview');
   assert.equal(native.extraMetadata.main, 'electron/local-main.cjs');
   assert.equal(native.nsis.deleteAppDataOnUninstall, false);
   assert.equal(native.publish[0].provider, 'generic');

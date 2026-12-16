@@ -18,6 +18,7 @@ function assertSender(event) {
 }
 function createWindow() {
   const window = new BrowserWindow({ width: 1480, height: 960, minWidth: 375, minHeight: 600, show: !process.argv.includes('--hidden'), backgroundColor: '#171819', autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     webPreferences: { preload: path.join(__dirname, 'local-preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => { if (url !== APP_URL) event.preventDefault(); });
