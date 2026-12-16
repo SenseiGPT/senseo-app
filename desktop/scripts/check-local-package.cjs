@@ -12,7 +12,7 @@ async function main() {
   const manifest = JSON.parse((await fs.readFile(path.join(local, 'runtime-manifest.json'), 'utf8')).replace(/^\uFEFF/, ''));
   assert.equal(createHash('sha256').update(await fs.readFile(path.join(local, 'manager.jar'))).digest('hex').toUpperCase(), manifest.backendSha256);
   assert.ok((await fs.stat(path.join(local, 'java/bin/java.exe'))).isFile());
-  const executable = path.join(packaged, 'Dojo Local Preview.exe');
+  const executable = path.join(packaged, require('../electron-builder.local.cjs').productName + '.exe');
   await fs.access(executable);
   const child = spawn(executable, ['--hidden', '--user-data-dir=' + data, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0'], {
     windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, JAVA_HOME: 'Z:\\missing-java' },
@@ -58,7 +58,7 @@ async function main() {
     assert.deepEqual(await evaluate('window.localDojo.status()'), { initialized: false });
     const updateStatus = await evaluate('window.localDojo.updateStatus()');
     assert.ok(['idle','checking','unpublished','current','available','error'].includes(updateStatus.phase));
-    assert.ok(/^2\./.test(updateStatus.currentVersion));
+    assert.equal(updateStatus.currentVersion, process.env.DOJO_APP_VERSION || require('../package.json').version);
     if (process.argv.includes('--check-update-feed')) {
       const release = await evaluate('window.localDojo.checkUpdate()');
       assert.ok(['unpublished','current','available'].includes(release.phase), 'Real update feed check failed: ' + release.message);
