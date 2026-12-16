@@ -1,0 +1,15 @@
+ALTER TABLE athletes ADD COLUMN personal_id VARCHAR(10) UNIQUE;
+ALTER TABLE athletes ADD COLUMN profile_data CHARACTER LARGE OBJECT DEFAULT '{}' NOT NULL;
+ALTER TABLE athletes ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL;
+ALTER TABLE athletes ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL;
+CREATE TABLE guardian (
+    id UUID PRIMARY KEY,
+    athlete_id UUID NOT NULL REFERENCES athletes(id),
+    full_name VARCHAR(240) NOT NULL,
+    relation VARCHAR(24) NOT NULL,
+    phone VARCHAR(80),
+    email VARCHAR(250),
+    primary_contact BOOLEAN NOT NULL,
+    revision BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_local_guardian_member ON guardian(athlete_id);

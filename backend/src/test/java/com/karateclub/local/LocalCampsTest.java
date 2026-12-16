@@ -1,0 +1,93 @@
+package com.karateclub.local;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
+
+class LocalCampsTest {
+    @TempDir Path directory;
+    private final ObjectMapper json = new ObjectMapper();
+    @Test void campPlanningGuardsAndPortableRecovery() throws Exception {
+        var runtime = new LocalRuntime(directory.resolve("source"));
+        var setup = runtime.onboard("Dojo", "Sensei", "sensei", "a long owner password");
+        String[] people = new String[3];
+        for (int i = 0; i < people.length; i++) people[i] = ((ObjectNode) runtime.memberProfile("save", json.createObjectNode().put("firstName", "Adult" + i).put("lastName", "Member").put("dateOfBirth", "1990-01-01"))).path("id").asText();
+        LocalDate start = LocalDate.now(), end = start.plusDays(5);
+        var request = json.createObjectNode().put("title", "Summer camp").put("startDate", start.toString()).put("endDate", end.toString()).put("location", "Dojo").put("campFee", 200);
+        assertThrows(IllegalArgumentException.class, () -> runtime.camps("create", request.deepCopy().put("endDate", start.minusDays(1).toString())));
+        assertThrows(IllegalArgumentException.class, () -> runtime.camps("create", request.deepCopy().put("campFee", -1)));
+        var created = (ObjectNode) runtime.camps("create", request);
+        String id = created.path("camp").path("id").asText();
+        var base = json.createObjectNode().put("id", id);
+        var person = json.createObjectNode().put("athleteId", people[0]).put("feeAmount", 200).put("feePaid", false).putNull("roomId").put("notes", "Contact parent");
+        change(runtime, base, "participant", person);
+        change(runtime, base, "participant", person.deepCopy().put("athleteId", people[1]));
+        assertThrows(IllegalStateException.class, () -> runtime.camps("participant", person.deepCopy().put("id", id).put("revision", 0)));
+        String room = UUID.randomUUID().toString();
+        var roomInput = json.createObjectNode().put("roomId", room).put("name", "Room A").put("capacity", 1);
+        change(runtime, base, "room", roomInput);
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "room", roomInput.deepCopy().put("roomId", UUID.randomUUID().toString()).put("name", "room a")));
+        change(runtime, base, "participant", person.deepCopy().put("roomId", room));
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "participant", person.deepCopy().put("athleteId", people[1]).put("roomId", room)));
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "remove-room", roomInput));
+        change(runtime, base, "room", roomInput.deepCopy().put("capacity", 2));
+        change(runtime, base, "participant", person.deepCopy().put("athleteId", people[1]).put("roomId", room));
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "room", roomInput));
+        change(runtime, base, "participant", person.deepCopy().put("feePaid", true).put("roomId", room));
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "participant", person.deepCopy().put("feeAmount", 201).put("feePaid", false)));
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "remove-participant", person));
+        String car = UUID.randomUUID().toString();
+        var vehicle = base.deepCopy().put("vehicleId", car).put("revision", 0).put("label", "Club car").put("driverName", "Parent").put("passengerSeats", 2);
+        runtime.camps("vehicle", vehicle);
+        var assignment = base.deepCopy().put("vehicleId", car).put("athleteId", people[0]).put("revision", 1);
+        runtime.camps("assign", assignment);
+        assertThrows(IllegalStateException.class, () -> runtime.camps("assign", assignment));
+        var file = directory.resolve("declaration.pdf"); byte[] bytes = "Private camp declaration".getBytes(java.nio.charset.StandardCharsets.UTF_8); Files.write(file, bytes);
+        var upload = json.createObjectNode().put("campId", id).put("member", people[0]).put("title", "Declaration").put("type", "OTHER").put("file", file.toString());
+        var document = (LocalDocuments.Document) runtime.documents("upload", upload);
+        assertEquals(UUID.fromString(id), document.campId()); assertNull(document.tournamentId());
+        runtime.documents("upload", upload.deepCopy().putNull("member").put("title", "Camp schedule"));
+        assertThrows(IllegalStateException.class, () -> runtime.documents("upload", upload.deepCopy().put("member", people[2])));
+        assertThrows(IllegalArgumentException.class, () -> runtime.documents("upload", upload.deepCopy().put("tournamentId", UUID.randomUUID().toString())));
+        var examRequest = json.createObjectNode().put("title", "Camp exam").put("examDate", end.toString()).put("location", "Dojo");
+        assertThrows(IllegalArgumentException.class, () -> change(runtime, base, "create-exam", examRequest.deepCopy().put("examDate", end.plusDays(1).toString())));
+        assertEquals(0, ((List<?>) runtime.exams("list", base)).size());
+        var linked = change(runtime, base, "create-exam", examRequest);
+        String examId = linked.path("camp").path("examId").asText();
+        assertFalse(examId.isBlank()); assertEquals(1, ((List<?>) runtime.exams("list", base)).size());
+        assertThrows(IllegalStateException.class, () -> change(runtime, base, "create-exam", examRequest));
+        var second = (ObjectNode) runtime.camps("create", request.deepCopy().put("title", "Another camp"));
+        var other = json.createObjectNode().put("id", second.path("camp").path("id").asText());
+        assertThrows(java.sql.SQLException.class, () -> change(runtime, other, "exam", json.createObjectNode().put("examId", examId)));
+        assertThrows(IllegalStateException.class, () -> change(runtime, other, "room", roomInput));
+        assertTrue(((ObjectNode) runtime.camps("detail", other)).path("camp").path("examId").isNull());
+        var archive = directory.resolve("club.kclocal"); runtime.backup(archive);
+        var restored = new LocalRuntime(directory.resolve("restored")); restored.restore(archive, (String) setup.get("recoveryKey"));
+        assertThrows(SecurityException.class, () -> restored.camps("list", base));
+        restored.login("sensei", "a long owner password");
+        assertEquals(runtime.camps("detail", base), restored.camps("detail", base));
+        assertEquals(runtime.camps("travel", base), restored.camps("travel", base));
+        assertEquals(runtime.exams("detail", json.createObjectNode().put("id", examId)), restored.exams("detail", json.createObjectNode().put("id", examId)));
+        assertEquals(2, ((List<?>) restored.documents("list", json.createObjectNode().put("campId", id))).size());
+        var download = directory.resolve("download.pdf"); restored.documents("download", json.createObjectNode().put("id", document.id().toString()).put("destination", download.toString())); assertArrayEquals(bytes, Files.readAllBytes(download));
+        change(runtime, base, "participant", person);
+        change(runtime, base, "remove-participant", person);
+        change(runtime, base, "participant", person);
+        assertTrue(((ObjectNode) runtime.camps("travel", base)).path("assignments").isEmpty());
+        change(runtime, base, "exam", json.createObjectNode().putNull("examId"));
+        change(runtime, other, "exam", json.createObjectNode().put("examId", examId));
+        runtime.lock(); assertThrows(SecurityException.class, () -> runtime.camps("detail", base));
+    }
+    private ObjectNode change(LocalRuntime runtime, ObjectNode base, String operation, ObjectNode fields) throws Exception {
+        var current = (ObjectNode) runtime.camps("detail", base);
+        var input = base.deepCopy(); input.setAll(fields); input.put("revision", current.path("camp").path("revision").asLong());
+        return (ObjectNode) runtime.camps(operation, input);
+    }
+}

@@ -1,0 +1,25 @@
+CREATE TABLE local_installation (
+    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+    name VARCHAR(120) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE local_user (
+    id UUID PRIMARY KEY,
+    username VARCHAR(80) NOT NULL UNIQUE,
+    display_name VARCHAR(120) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'ASSISTANT')),
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE club (
+    id UUID PRIMARY KEY,
+    name VARCHAR(120) NOT NULL
+);
+CREATE TABLE coach_profile (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL UNIQUE REFERENCES local_user(id),
+    club_id UUID NOT NULL REFERENCES club(id),
+    full_name VARCHAR(120) NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE
+);
