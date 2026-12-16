@@ -59,21 +59,31 @@ async function main() {
     const updateStatus = await evaluate('window.localDojo.updateStatus()');
     assert.ok(['idle','checking','unpublished','current','available','error'].includes(updateStatus.phase));
     assert.equal(updateStatus.currentVersion, process.env.DOJO_APP_VERSION || require('../package.json').version);
+    for (let attempt=0;attempt<50;attempt++) {
+      if (await evaluate("!!document.querySelector('.app-version')")) break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    assert.equal(await evaluate("document.querySelector('.app-version')?.textContent"),'v'+updateStatus.currentVersion);
     if (process.argv.includes('--check-update-feed')) {
       const release = await evaluate('window.localDojo.checkUpdate()');
       assert.ok(['unpublished','current','available'].includes(release.phase), 'Real update feed check failed: ' + release.message);
       console.log('PASS packaged electron-updater: HTTPS release feed (' + release.phase + ').');
     }
     const result = await evaluate(`(async () => {
+      let stage = 'owner setup';
+      try {
       const profile = { username: 'packageowner', password: 'a packaged test password' };
       const setup = await window.localDojo.onboard({ ...profile, club: 'Packaged Dojo', owner: 'Package Owner' });
       if ('recoveryKey' in setup) throw new Error('Key exposed to renderer');
+      stage = 'member persistence';
       const member = await window.localDojo.memberProfile({ operation: 'save', firstName: 'Package', lastName: 'Member', dateOfBirth: '1990-01-01' });
-      await window.localDojo.lock(); await window.localDojo.login(profile);
+      stage = 'relogin'; await window.localDojo.lock(); await window.localDojo.login(profile);
+      stage = 'password change';
       await window.localDojo.changePassword({currentPassword:profile.password,password:'a changed packaged password'});
-      await window.localDojo.login({...profile,password:'a changed packaged password'});
+      stage = 'login after password change'; await window.localDojo.login({...profile,password:'a changed packaged password'});
       const saved = await window.localDojo.memberProfile({ operation: 'get', id: member.id });
       return { club: setup.workspaceName, memberId: member.id, restoredId: saved.id, name: saved.firstName };
+      } catch (failure) { throw new Error(stage + ': ' + failure.message); }
     })()`);
     assert.equal(result.club, 'Packaged Dojo'); assert.equal(result.memberId, result.restoredId); assert.equal(result.name, 'Package');
     assert.ok((await fs.stat(path.join(data, 'installation/keys.vault'))).isFile());

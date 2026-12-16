@@ -21,7 +21,7 @@ npm run dist:local
 npm run test:local-package
 ```
 
-The application version is now `0.0.1` in package.json and package-lock.json.
+The application version is taken from package.json and package-lock.json.
 It generates `latest.yml`, which the configured updater reads. An explicitly set
 `DOJO_APP_VERSION` overrides package.json; clear an older `2.0.0` override before
 building. Do not rename preview metadata to publish a preview as a stable release.
